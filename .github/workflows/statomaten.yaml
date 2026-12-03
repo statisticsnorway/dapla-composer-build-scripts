@@ -79,8 +79,12 @@ jobs:
           project_id: ${{ matrix.project.project_id }}
       - name: Upload DAGs
         env:
-          BUCKET: ssb-${{ needs.statomaten_inputs.outputs.team_name }}-automation-composer
-        run: gcloud storage rsync "${{ matrix.project.dag_folder_path }}" "gs://${BUCKET}/dags" --delete-unmatched-destination-objects
+          TEAM_NAME: ${{ needs.statomaten_inputs.outputs.team_name }}
+          PROJECT_NAME: ${{ matrix.project.project_name }}
+        run: |
+          # project_name is "<team>-<env>", e.g. play-obr-test -> test
+          BUCKET="ssb-${TEAM_NAME}-automation-airflow-${PROJECT_NAME##*-}"
+          gcloud storage rsync "${{ matrix.project.dag_folder_path }}" "gs://${BUCKET}/dags" --delete-unmatched-destination-objects
 
   build_and_push:
     if: ${{ github.event_name == 'push' && needs.statomaten_inputs.outputs.image_configurations != '[]' }}
