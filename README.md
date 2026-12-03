@@ -7,7 +7,7 @@ Reusable GitHub Actions workflows and composite actions used to:
 
 It also keeps a template workflow and Dockerfile that statistics repositories
 can copy to build their own images (see
-[Statistics repo image templates](#statistics-repo-image-templates)).
+[Statistics repo image template](#statistics-repo-image-template)).
 
 ## Statomaten workflow
 
@@ -79,14 +79,14 @@ tagged with a UTC build timestamp (`YYYY-MM-DD_HH-MM-SS`).
 
 ## Statistics repo image template
 
-[`build-image.yaml`](.github/workflows/build-image.yaml) and
-[`Dockerfile`](Dockerfile) are **templates**. They are kept here for reference
+[`build-image.yaml`](example/.github/workflows/build-image.yaml) and
+[`Dockerfile`](example/Dockerfile) are **templates**. They are kept here for reference
 and used by other statistics repositories.
 Copy them into a statistics repository to build an image of the repository, so its code can be run
 from Airflow with `KubernetesPodOperator`.
 ### Usage
 
-Copy the files into the statistics repository:
+Copy the contents of [`example/`](example) into the root of the statistics repository:
 
 ```text
 .github/workflows/build-image.yaml
