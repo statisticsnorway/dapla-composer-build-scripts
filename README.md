@@ -5,6 +5,10 @@ Reusable GitHub Actions workflows and composite actions used to:
 - Build and push container images for Dapla Composer sources.
 - Validate and test Airflow DAGs.
 
+It also keeps a template workflow and Dockerfile that statistics repositories
+can copy to build their own images (see
+[Statistics repo image templates](#statistics-repo-image-templates)).
+
 ## Statomaten workflow
 
 [`statomaten.yaml`](.github/workflows/statomaten.yaml) is the single reusable
@@ -70,8 +74,38 @@ The `build_and_push` job authenticates with Workload Identity Federation using
 service account `gh-actions-<team>@artifact-registry-5n.iam.gserviceaccount.com`,
 builds from `automation/statomaten/<project>` using
 [Cloud Native Buildpacks](https://buildpacks.io/), and pushes to
-`europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/composer/<project>`
-with the tags `latest`, `<python_version>` and `<python_version>-<git-sha>`.
+`europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/airflow/<project>`
+tagged with a UTC build timestamp (`YYYY-MM-DD_HH-MM-SS`).
+
+## Statistics repo image template
+
+[`build-image.yaml`](.github/workflows/build-image.yaml) and
+[`Dockerfile`](Dockerfile) are **templates**. They are kept here for reference
+and used by other statistics repositories.
+Copy them into a statistics repository to build an image of the repository, so its code can be run
+from Airflow with `KubernetesPodOperator`.
+### Usage
+
+Copy the files into the statistics repository:
+
+```text
+.github/workflows/build-image.yaml
+Dockerfile
+```
+Then run the **Build and Push Image** workflow manually (`workflow_dispatch`)
+from the repository's Actions tab.
+
+| Input       | Required | Description                                   |
+|-------------|----------|-----------------------------------------------|
+| `team_name` | yes      | Dapla team owning the Artifact Registry repo. |
+
+The Python version is set by `ARG PYTHON_VERSION` in the `Dockerfile`
+(default `3.14`) and selects the `python:<version>-slim` base image. Keep it
+in line with `project.requires-python` in the repository's `pyproject.toml`.
+
+The image is pushed to
+`europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/airflow/<repository>`
+tagged with a UTC build timestamp (`YYYY-MM-DD_HH-MM-SS`),
 
 ## DAG checks
 
