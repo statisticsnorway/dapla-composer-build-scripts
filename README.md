@@ -75,7 +75,7 @@ service account `gh-actions-<team>@artifact-registry-5n.iam.gserviceaccount.com`
 builds from `automation/statomaten/<project>` using
 [Cloud Native Buildpacks](https://buildpacks.io/), and pushes to
 `europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/airflow/<project>`
-tagged with a UTC build timestamp (`YYYY-MM-DD_HH-MM-SS`).
+tagged with a build timestamp in Norwegian time (`Europe/Oslo`, `YYYY-MM-DD_HH-MM-SS`).
 
 ## Build image workflow
 
@@ -147,7 +147,7 @@ and expects:
 
 The image is pushed to
 `europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/airflow/<repository>`
-tagged with a UTC build timestamp (`YYYY-MM-DD_HH-MM-SS`).
+tagged with a build timestamp in Norwegian time (`Europe/Oslo`, `YYYY-MM-DD_HH-MM-SS`).
 
 ## DAG checks
 
