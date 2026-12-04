@@ -1,4 +1,8 @@
 # syntax=docker/dockerfile:1
+# Example Dockerfile for a statistics repository.
+# Copy it to the statistics repo and adapt it as needed. The central
+# build-image.yaml workflow builds the image from this file.
+#Note:
 #Incase of change in pyproject.toml requires-python version change, update the python version in this dockerfile as well
 ARG PYTHON_VERSION=3.14
 ARG UV_VERSION=0.13.10
