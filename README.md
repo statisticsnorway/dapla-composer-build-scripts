@@ -5,9 +5,9 @@ Reusable GitHub Actions workflows and composite actions used to:
 - Build and push container images for Dapla Composer sources.
 - Validate and test Airflow DAGs.
 
-It also keeps a template workflow and Dockerfile that statistics repositories
-can copy to build their own images (see
-[Statistics repo image template](#statistics-repo-image-template)).
+It also provides a reusable workflow that statistics repositories call to
+build images of their own code, plus an example Dockerfile (see
+[Build image workflow](#build-image-workflow)).
 
 ## Statomaten workflow
 
@@ -77,35 +77,77 @@ builds from `automation/statomaten/<project>` using
 `europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/airflow/<project>`
 tagged with a UTC build timestamp (`YYYY-MM-DD_HH-MM-SS`).
 
-## Statistics repo image template
+## Build image workflow
 
-[`build-image.yaml`](example/.github/workflows/build-image.yaml) and
-[`Dockerfile`](example/Dockerfile) are **templates**. They are kept here for reference
-and used by other statistics repositories.
-Copy them into a statistics repository to build an image of the repository, so its code can be run
-from Airflow with `KubernetesPodOperator`.
+[`build-image.yaml`](.github/workflows/build-image.yaml) is a reusable
+workflow that builds an image of a statistics repository and pushes it to
+Artifact Registry, so its code can be run from Airflow with
+`KubernetesPodOperator`. The workflow is maintained centrally here, so
+statistics repositories only keep a small caller workflow and their own
+`Dockerfile`.
+
 ### Usage
 
-Copy the contents of [`example/`](example) into the root of the statistics repository:
+1. Add a `Dockerfile` to the statistics repository. You can start from
+   [`example/Dockerfile`](example/Dockerfile).
+2. Add a caller workflow, for example `.github/workflows/build-image.yaml` (see
+   [`example/`](example/.github/workflows/build-image.yaml)):
 
-```text
-.github/workflows/build-image.yaml
-Dockerfile
+```yaml
+name: Build and Push Image
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: statisticsnorway/dapla-composer-build-scripts/.github/workflows/build-image.yaml@<release-tag>
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      team_name: my-team
+      dockerfile: Dockerfile
 ```
-Then run the **Build and Push Image** workflow manually (`workflow_dispatch`)
-from the repository's Actions tab.
 
-| Input       | Required | Description                                   |
-|-------------|----------|-----------------------------------------------|
-| `team_name` | yes      | Dapla team owning the Artifact Registry repo. |
+Then run **Build and Push Image** from the repository's Actions tab. Other
+triggers, such as `push` to `main`, also work.
 
-The Python version is set by `ARG PYTHON_VERSION` in the `Dockerfile`
-(default `3.14`) and selects the `python:<version>-slim` base image. Keep it
-in line with `project.requires-python` in the repository's `pyproject.toml`.
+| Input        | Required | Description                                                              |
+|--------------|----------|--------------------------------------------------------------------------|
+| `team_name`  | yes      | Dapla team owning the Artifact Registry repository.                      |
+| `dockerfile` | yes      | Path to the Dockerfile in the calling repository, relative to its root.  |
+
+The image is built from the repository root as build context. The Python
+version and everything else about the image are set in the caller's
+`Dockerfile`.
+
+The workflow outputs `image`, the fully qualified reference of the pushed image.
+
+### Authentication
+
+The workflow authenticates to Google Cloud with Workload Identity Federation;
+no secrets are needed.
+
+- The caller job must grant `id-token: write` (and `contents: read`), as in the
+  example above. A reusable workflow cannot get more permissions than the caller
+  gives it.
+- The workflow impersonates
+  `gh-actions-<team_name>@artifact-registry-5n.iam.gserviceaccount.com`. The
+  GitHub identity token identifies the calling repository, so that repository
+  must be allowed to use the team's service account through the `gh-actions`
+  identity pool.
+
+### Example Dockerfile
+
+[`example/Dockerfile`](example/Dockerfile) is a starting point to copy and
+adapt. Set the Python version with `ARG PYTHON_VERSION` (default `3.14`) in
+line with `project.requires-python`. It uses `python:<PYTHON_VERSION>-slim`
+and expects:
 
 The image is pushed to
 `europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/airflow/<repository>`
-tagged with a UTC build timestamp (`YYYY-MM-DD_HH-MM-SS`),
+tagged with a UTC build timestamp (`YYYY-MM-DD_HH-MM-SS`).
 
 ## DAG checks
 
@@ -134,7 +176,8 @@ example Atlantis plans).
 
 The currently published version is tracked in
 [`version.yaml`](version.yaml). Callers should pin to a released tag containing
-`statomaten.yaml` rather than a moving branch.
+the workflow they use (`statomaten.yaml` or `build-image.yaml`) rather than a
+moving branch.
 
 ## License
 

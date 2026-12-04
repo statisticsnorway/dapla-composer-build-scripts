@@ -28,11 +28,11 @@ COPY --from=uv /uv /usr/local/bin/uv
 COPY pyproject.toml ./
 COPY uv.lock* ./
 COPY poetry.lock* ./
-COPY README.md ./
+COPY README.md* ./
 
-# Application code
+# Application code. The wildcard makes config/ optional.
 COPY src ./src
-COPY config ./config
+COPY confi[g] ./config/
 
 # Install dependencies
 RUN if [ -f uv.lock ]; then \
