@@ -113,15 +113,12 @@ jobs:
           PYTHON_VERSION: ${{ matrix.project.python_version }}
           BUILDER:        ${{ matrix.project.builder }}
           AR_REPO:    ${{ needs.statomaten_inputs.outputs.team_name }}-docker
-          IMAGE_NAME: automation/composer/${{ matrix.project.name }}
+          IMAGE_NAME: automation/airflow/${{ matrix.project.name }}
         run: |
           IMAGE="${AR_LOCATION}-docker.pkg.dev/${AR_PROJECT_ID}/${AR_REPO}/${IMAGE_NAME}"
-          pack build "${IMAGE}:latest" \
-            --tag "${IMAGE}:${PYTHON_VERSION}" \
-            --tag "${IMAGE}:${PYTHON_VERSION}-${GITHUB_SHA}" \
+          TIMESTAMP="$(date -u +%Y-%m-%d_%H-%M-%S)"
+          pack build "${IMAGE}:${TIMESTAMP}" \
             --builder "${BUILDER}" \
             --env "GOOGLE_RUNTIME_VERSION=${PYTHON_VERSION}" \
             --path "${{ matrix.project.path }}"
-          docker push "${IMAGE}:latest"
-          docker push "${IMAGE}:${PYTHON_VERSION}"
-          docker push "${IMAGE}:${PYTHON_VERSION}-${GITHUB_SHA}"
+          docker push "${IMAGE}:${TIMESTAMP}"

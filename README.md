@@ -5,6 +5,10 @@ Reusable GitHub Actions workflows and composite actions used to:
 - Build and push container images for Dapla Composer sources.
 - Validate and test Airflow DAGs.
 
+It also provides a reusable workflow that statistics repositories call to
+build images of their own code, plus an example Dockerfile (see
+[Build image workflow](#build-image-workflow)).
+
 ## Statomaten workflow
 
 [`statomaten.yaml`](.github/workflows/statomaten.yaml) is the single reusable
@@ -70,8 +74,20 @@ The `build_and_push` job authenticates with Workload Identity Federation using
 service account `gh-actions-<team>@artifact-registry-5n.iam.gserviceaccount.com`,
 builds from `automation/statomaten/<project>` using
 [Cloud Native Buildpacks](https://buildpacks.io/), and pushes to
-`europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/composer/<project>`
-with the tags `latest`, `<python_version>` and `<python_version>-<git-sha>`.
+`europe-north1-docker.pkg.dev/artifact-registry-5n/<team>-docker/automation/airflow/<project>`
+tagged with a build timestamp in Norwegian time (`Europe/Oslo`, `YYYY-MM-DD_HH-MM-SS`).
+
+## Build image workflow
+
+[`build-image.yaml`](.github/workflows/build-image.yaml) is a reusable workflow
+that builds an image of a statistics repository from the repository's own
+`Dockerfile` and pushes it to Artifact Registry, so its code can be run from
+Airflow with `KubernetesPodOperator`. Callers pass `team_name` and
+`dockerfile`.
+
+[`example/`](example) contains a sample caller workflow and Dockerfile.
+Usage, authentication and image details are documented in
+[statomaten-system](https://github.com/statisticsnorway/statomaten-system/blob/main/docs/build-scripts.md#container-images-from-statistics-repositories).
 
 ## DAG checks
 
@@ -100,7 +116,8 @@ example Atlantis plans).
 
 The currently published version is tracked in
 [`version.yaml`](version.yaml). Callers should pin to a released tag containing
-`statomaten.yaml` rather than a moving branch.
+the workflow they use (`statomaten.yaml` or `build-image.yaml`) rather than a
+moving branch.
 
 ## License
 

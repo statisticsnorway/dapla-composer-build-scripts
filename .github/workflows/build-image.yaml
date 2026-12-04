@@ -1,0 +1,73 @@
+name: Build and Push Image
+
+on:
+  workflow_call:
+    inputs:
+      team_name:
+        description: "Dapla team owning the Artifact Registry repository."
+        required: true
+        type: string
+      dockerfile:
+        description: "Path to the Dockerfile in the calling repository, relative to the repository root."
+        required: true
+        type: string
+    outputs:
+      image:
+        description: "Fully qualified image reference that was pushed."
+        value: ${{ jobs.build_and_push.outputs.image }}
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AR_PROJECT_ID: artifact-registry-5n
+  AR_LOCATION: europe-north1
+  GCP_WIF_PROVIDER: projects/848539402404/locations/global/workloadIdentityPools/gh-actions/providers/gh-actions
+
+jobs:
+  build_and_push:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.image.outputs.image }}:${{ steps.image.outputs.timestamp }}
+
+    steps:
+      - name: Checkout calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve image name
+        id: image
+        env:
+          TEAM_NAME: ${{ inputs.team_name }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          IMAGE="${AR_LOCATION}-docker.pkg.dev/${AR_PROJECT_ID}/${TEAM_NAME}-docker/automation/airflow/${REPO_NAME}"
+
+          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$(TZ=Europe/Oslo date +%Y-%m-%d_%H-%M-%S)" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: gh-actions-${{ inputs.team_name }}@${{ env.AR_PROJECT_ID }}.iam.gserviceaccount.com
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Configure Docker
+        run: |
+          gcloud auth configure-docker ${AR_LOCATION}-docker.pkg.dev --quiet
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build and Push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.image.outputs.image }}:${{ steps.image.outputs.timestamp }}

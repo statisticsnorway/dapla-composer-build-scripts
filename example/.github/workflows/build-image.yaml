@@ -1,0 +1,18 @@
+# Example caller workflow for a statistics repository.
+# Copy this file to .github/workflows/build-image.yaml in the statistics repo.
+# It calls the central reusable workflow, which builds the image from the
+# repo's own Dockerfile and pushes it to Artifact Registry.
+# Set team_name to your Dapla team name: Build and Push Image
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: statisticsnorway/dapla-composer-build-scripts/.github/workflows/build-image.yaml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      team_name: my-team
+      dockerfile: Dockerfile
