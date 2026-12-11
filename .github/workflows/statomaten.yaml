@@ -87,7 +87,7 @@ jobs:
           gcloud storage rsync "${{ matrix.project.dag_folder_path }}" "gs://${BUCKET}/dags" --delete-unmatched-destination-objects
 
   build_and_push:
-    if: ${{ github.event_name == 'push' && needs.statomaten_inputs.outputs.image_configurations != '[]' }}
+    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.statomaten_inputs.outputs.image_configurations != '[]' }}
     needs: [statomaten_inputs]
     strategy:
       matrix:

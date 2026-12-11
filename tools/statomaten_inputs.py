@@ -94,8 +94,12 @@ def image_configurations():
             "builder": builder(path),
         }
         for path in sorted(Path("automation/statomaten").glob("*/pyproject.toml"))
-        if git_diff(str(path.parent), f":(exclude){path.parent / 'dags'}")
+        if manual_run() or git_diff(str(path.parent), f":(exclude){path.parent / 'dags'}")
     ]
+
+
+def manual_run():
+    return os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
 
 
 def pyproject(path):
