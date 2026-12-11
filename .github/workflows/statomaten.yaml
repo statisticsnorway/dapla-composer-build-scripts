@@ -117,10 +117,12 @@ jobs:
         run: |
           IMAGE="${AR_LOCATION}-docker.pkg.dev/${AR_PROJECT_ID}/${AR_REPO}/${IMAGE_NAME}"
           TIMESTAMP="$(date -u +%Y-%m-%d_%H-%M-%S)"
-          # --publish pushes straight to the registry; exporting to the runner's containerd-backed
-          # Docker daemon fails with "failed to fetch base layers" (buildpacks/pack#2270)
+          # The runner's containerd-backed Docker daemon fails with "failed to fetch base layers"
+          # when pack writes images locally (buildpacks/pack#2270). --trust-builder avoids creating
+          # an ephemeral builder locally; --publish pushes the app image straight to the registry.
           pack build "${IMAGE}:${TIMESTAMP}" \
             --builder "${BUILDER}" \
             --env "GOOGLE_RUNTIME_VERSION=${PYTHON_VERSION}" \
             --path "${{ matrix.project.path }}" \
+            --trust-builder \
             --publish
