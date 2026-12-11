@@ -52,6 +52,7 @@ jobs:
 metadata/team-info.yaml                    # contains metadata.team_name (always required)
 automation/statomaten/<project>/
   pyproject.toml                           # must set project.requires-python
+  src/<project>/main.py                    # image entrypoint (or main.py, app.py or a Procfile at the project root)
   dags/                                    # Airflow DAGs and their tests
 ```
 
