@@ -124,11 +124,19 @@ jobs:
           BUILDER:        ${{ matrix.project.builder }}
           AR_REPO:    ${{ needs.statomaten_inputs.outputs.team_name }}-docker
           IMAGE_NAME: automation/airflow/${{ matrix.project.name }}
+          PROJECT_NAME: ${{ matrix.project.name }}
+          PROJECT_PATH: ${{ matrix.project.path }}
         run: |
           IMAGE="${AR_LOCATION}-docker.pkg.dev/${AR_PROJECT_ID}/${AR_REPO}/${IMAGE_NAME}"
           TIMESTAMP="$(date -u +%Y-%m-%d_%H-%M-%S)"
+          # The buildpack only finds main.py at the project root; also accept src/<project>/main.py
+          ENTRYPOINT_ARGS=()
+          if [ -f "${PROJECT_PATH}/src/${PROJECT_NAME}/main.py" ]; then
+            ENTRYPOINT_ARGS=(--env "GOOGLE_ENTRYPOINT=python src/${PROJECT_NAME}/main.py")
+          fi
           pack build "${IMAGE}:${TIMESTAMP}" \
             --builder "${BUILDER}" \
             --env "GOOGLE_RUNTIME_VERSION=${PYTHON_VERSION}" \
-            --path "${{ matrix.project.path }}" \
+            "${ENTRYPOINT_ARGS[@]}" \
+            --path "${PROJECT_PATH}" \
             --publish
